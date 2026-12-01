@@ -8,6 +8,7 @@ import { formatDate } from "../../lib/date";
 import { initials, matchResult } from "../../lib/helpers";
 import type { Match, MatchPlayer, Player, MatchPlayerStatus } from "../../types";
 import "../trainings/TrainingDetail.css";
+import "./MatchDetail.css";
 
 interface MatchDetailProps {
   match: Match;
@@ -65,6 +66,9 @@ export function MatchDetail({ match, players, onEdit, onDelete, onSavePlayers }:
     return m;
   }, [players]);
 
+  // Stats are only editable for "A joué"; others get detail text
+  const isPlaying = (status: MatchPlayerStatus) => status === "A joué";
+
   return (
     <div className="detail-panel">
       <div className="detail-header" style={{ background: PRIMARY }}>
@@ -102,83 +106,109 @@ export function MatchDetail({ match, players, onEdit, onDelete, onSavePlayers }:
         {players.length === 0 ? (
           <p className="empty-state" style={{ padding: "24px 0" }}>Aucun joueur dans l'effectif.</p>
         ) : (
-          <>
-            {played.length > 0 && (
-              <>
-                <h4 className="session-section-title">Ont joué</h4>
-                <div className="session-table-wrap">
-                  <table className="session-table">
-                    <thead><tr><th>Joueur</th><th>Statut</th><th>Min.</th><th>Buts</th><th>Arrêts</th><th>2 min.</th></tr></thead>
-                    <tbody>
-                      {played.map((row) => {
-                        const p = playerMap[row.playerId];
-                        if (!p) return null;
-                        return (
-                          <tr key={row.playerId}>
-                            <td>
-                              <div className="session-player-cell">
-                                <div className="session-avatar">{initials(p.firstName, p.lastName)}</div>
-                                <div>
-                                  <div className="session-player-name">{p.firstName} {p.lastName}</div>
-                                  <div className="session-player-sub">#{p.number} · {p.position}</div>
-                                </div>
-                              </div>
-                            </td>
-                            <td>
-                              <select value={row.status} onChange={(e) => setRow(row.playerId, { status: e.target.value as MatchPlayerStatus })}
-                                className="session-select" style={{ color: MATCH_PLAYER_META[row.status].color, background: MATCH_PLAYER_META[row.status].bg }}>
-                                {MATCH_PLAYER_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-                              </select>
-                            </td>
-                            <td><input className="session-input session-input-sm" type="number" min={0} value={row.minutes} onChange={(e) => setRow(row.playerId, { minutes: Number(e.target.value) || 0 })} /></td>
-                            <td><input className="session-input session-input-sm" type="number" min={0} value={row.goals} onChange={(e) => setRow(row.playerId, { goals: Number(e.target.value) || 0 })} /></td>
-                            <td><input className="session-input session-input-sm" type="number" min={0} value={row.saves} onChange={(e) => setRow(row.playerId, { saves: Number(e.target.value) || 0 })} /></td>
-                            <td><input className="session-input session-input-sm" type="number" min={0} value={row.twoMin} onChange={(e) => setRow(row.playerId, { twoMin: Number(e.target.value) || 0 })} /></td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </>
-            )}
-
-            <h4 className="session-section-title" style={{ marginTop: played.length > 0 ? 20 : 0 }}>Tous les joueurs</h4>
-            <div className="session-table-wrap">
-              <table className="session-table">
-                <thead><tr><th>Joueur</th><th>Statut</th><th>Détail</th></tr></thead>
-                <tbody>
-                  {rows.map((row) => {
-                    const p = playerMap[row.playerId];
-                    if (!p) return null;
-                    const meta = MATCH_PLAYER_META[row.status];
-                    return (
-                      <tr key={row.playerId}>
-                        <td>
-                          <div className="session-player-cell">
-                            <div className="session-avatar">{initials(p.firstName, p.lastName)}</div>
-                            <div>
-                              <div className="session-player-name">{p.firstName} {p.lastName}</div>
-                              <div className="session-player-sub">#{p.number} · {p.position}</div>
-                            </div>
+          <div className="match-table-wrap">
+            <table className="match-table">
+              <thead>
+                <tr>
+                  <th className="match-th-player">Joueur</th>
+                  <th>Statut</th>
+                  <th title="Minutes">Min</th>
+                  <th title="Buts">⚽</th>
+                  <th title="Arrêts">🧤</th>
+                  <th title="Exclusions 2 min">2'</th>
+                  <th className="match-th-detail">Détail / Motif</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => {
+                  const p = playerMap[row.playerId];
+                  if (!p) return null;
+                  const meta = MATCH_PLAYER_META[row.status];
+                  const active = isPlaying(row.status);
+                  return (
+                    <tr key={row.playerId} className={`match-row ${active ? "match-row-active" : "match-row-inactive"}`}>
+                      {/* Player */}
+                      <td className="match-td-player">
+                        <div className="match-player-cell">
+                          <div className="match-avatar" style={{ opacity: active ? 1 : 0.45 }}>
+                            {initials(p.firstName, p.lastName)}
                           </div>
-                        </td>
-                        <td>
-                          <select value={row.status} onChange={(e) => setRow(row.playerId, { status: e.target.value as MatchPlayerStatus })}
-                            className="session-select" style={{ color: meta.color, background: meta.bg }}>
-                            {MATCH_PLAYER_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-                          </select>
-                        </td>
-                        <td>
-                          <input className="session-input" value={row.detail} onChange={(e) => setRow(row.playerId, { detail: e.target.value })} placeholder="Détail…" />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </>
+                          <div>
+                            <div className="match-player-name">{p.firstName} {p.lastName}</div>
+                            <div className="match-player-sub">#{p.number} · {p.position}</div>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Status */}
+                      <td>
+                        <select
+                          value={row.status}
+                          onChange={(e) => setRow(row.playerId, { status: e.target.value as MatchPlayerStatus })}
+                          className="match-status-select"
+                          style={{ color: meta.color, background: meta.bg, borderColor: meta.color + "44" }}
+                        >
+                          {MATCH_PLAYER_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+                        </select>
+                      </td>
+
+                      {/* Stats — only enabled when "A joué" */}
+                      <td>
+                        <input
+                          className="match-stat-input"
+                          type="number" min={0}
+                          value={active ? row.minutes : ""}
+                          disabled={!active}
+                          placeholder="—"
+                          onChange={(e) => setRow(row.playerId, { minutes: Number(e.target.value) || 0 })}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          className="match-stat-input"
+                          type="number" min={0}
+                          value={active ? row.goals : ""}
+                          disabled={!active}
+                          placeholder="—"
+                          onChange={(e) => setRow(row.playerId, { goals: Number(e.target.value) || 0 })}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          className="match-stat-input"
+                          type="number" min={0}
+                          value={active ? row.saves : ""}
+                          disabled={!active}
+                          placeholder="—"
+                          onChange={(e) => setRow(row.playerId, { saves: Number(e.target.value) || 0 })}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          className="match-stat-input"
+                          type="number" min={0}
+                          value={active ? row.twoMin : ""}
+                          disabled={!active}
+                          placeholder="—"
+                          onChange={(e) => setRow(row.playerId, { twoMin: Number(e.target.value) || 0 })}
+                        />
+                      </td>
+
+                      {/* Detail */}
+                      <td>
+                        <input
+                          className="match-detail-input"
+                          value={row.detail}
+                          onChange={(e) => setRow(row.playerId, { detail: e.target.value })}
+                          placeholder={active ? "Note…" : "Motif…"}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
 
         <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 8 }}>
