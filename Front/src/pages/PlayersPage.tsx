@@ -17,6 +17,7 @@ interface PlayersPageProps {
   divisionConfig: DivisionConfig[];
   divisionLabels: string[];
   onOpenPlayer: (id: string) => void;
+  onSettingsClick?: () => void;
 }
 
 function Stat({ label, value, accent }: { label: string; value: number; accent?: string }) {
